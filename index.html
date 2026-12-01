@@ -68,6 +68,20 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .lock{position:fixed;inset:0;background:var(--field);color:var(--fieldink);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:32px;z-index:8}
 .lock input{width:100%;max-width:22em}
 .lock[hidden]{display:none}
+.plist .ph,.plist summary{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 4.8em 4.6em;gap:10px;align-items:center;padding:10px 4px}
+.plist .ph{font-size:13px;color:var(--mut);border-bottom:2px solid var(--ink);font-weight:600}
+.plist details{border-bottom:1px solid var(--line)}
+.plist summary{cursor:pointer;list-style:none;min-height:48px}
+.plist summary::-webkit-details-marker,.ilist summary::-webkit-details-marker{display:none}
+.plist .r,.plist .ph span+span{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nm::before{content:"+";display:inline-block;width:1.1em;font-weight:700;color:var(--mut)}
+details[open]>summary .nm::before{content:"–"}
+.pd{padding:2px 4px 16px 1.4em;font-size:15px}.pd p{margin:4px 0}
+.kv2{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.kv2 span{white-space:nowrap}
+.ilist details{border-bottom:1px solid var(--line)}
+.ilist summary{cursor:pointer;list-style:none;min-height:48px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 4px}
+summary:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+@media(max-width:600px){.plist .ph,.plist summary{grid-template-columns:minmax(0,1fr) 5.6em 4.2em}.plist .c3{display:none}}
 @media(max-width:820px){.hero{grid-template-columns:1fr}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack .w{justify-content:flex-start}.bars .row{grid-template-columns:6.5em minmax(0,1fr) 3.2em}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
@@ -108,7 +122,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
 <section class="band alt"><div class="wrap">
   <h2>Positionen</h2>
-  <div class="scroll"><table class="stack" id="pos"></table></div>
+  <p class="small mut">Tippe eine Position an für Details und Einordnung.</p>
+  <div class="plist" id="pos"></div>
   <p class="small mut" id="quelle" style="margin-top:12px"></p>
 </div></section>
 
@@ -128,8 +143,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <p class="mut">Einzelaktien aus aller Welt mit kurzem Briefing. Ob dir Technologie und Geschäftsmodell gefallen, fragt dich der Thread; deine Antworten steuern die nächsten Runden. Ideen, keine Kaufempfehlung.</p>
   <p id="prefs" class="small"></p>
   <div class="grid2" id="ideen"></div>
-  <h2 style="margin-top:44px">Deine Einzelaktien</h2>
-  <div class="grid2" id="einzel"></div>
+  <div class="ilist" id="ideen2" style="margin-top:20px"></div>
 </div></section>
 
 <section class="band"><div class="wrap grid2">
@@ -179,9 +193,11 @@ $('kurz').textContent=D.vorschlaege.kurz;
 $('allok').innerHTML=V.allokation.map(a=>`<div class="card"><h3>${esc(a.titel)}</h3><p>${esc(a.text)}</p></div>`).join('');
 const chg=c=>`<span class="${c<0?'neg':'pos'}">${c>0?'+':c<0?'−':''}${pct(Math.abs(c),1)}</span>`;
 const maxW=Math.max(...P.map(p=>p.wert));
-$('pos').innerHTML='<thead><tr><th>Wertpapier</th><th>Typ</th><th class="r">Stück</th><th class="r">Kurs</th><th class="r">Änderung</th><th class="r">Wert</th><th class="r">Anteil</th></tr></thead><tbody>'+
- [...P].sort((a,b)=>b.wert-a.wert).map(p=>`<tr><td><b>${esc(p.name)}</b><br><span class="small mut">${esc(p.isin)}${p.wkn&&p.wkn!=='–'?' · '+esc(p.wkn):''} · Kurs ${esc(p.kurs_zeit)}</span>${buy(p.isin)}</td><td><span class="tag">${esc(p.bucket)}</span> <span class="small">${esc(p.art)}</span></td><td class="r">${p.stk}</td><td class="r">${eur(p.kurs,2)}</td><td class="r">${chg(p.chg)}</td><td class="r">${eur(p.wert)}</td><td class="r"><div class="w"><i style="width:${p.wert/maxW*70}px"></i>${pct(p.wert/sec*100,1)}</div></td></tr>`).join('')+
- `<tr><td><b>Liquidität</b><br><span class="small mut">Reserve, bewusst nicht investiert</span></td><td></td><td class="r"></td><td class="r"></td><td class="r"></td><td class="r">${eur(D.cash)}</td><td class="r"></td></tr></tbody>`;
+const NOTE={};(V.einzelaktien||[]).forEach(a=>NOTE[a.name.toLowerCase()]=a);
+const note=p=>NOTE[p.kurz.toLowerCase()]||NOTE[p.name.toLowerCase()]||Object.values(NOTE).find(a=>p.name.toLowerCase().startsWith(a.name.toLowerCase()));
+$('pos').innerHTML='<div class="ph"><span>Wertpapier</span><span>Wert</span><span>Anteil</span><span class="c3">Änderung</span></div>'+
+ [...P].sort((a,b)=>b.wert-a.wert).map(p=>{const n=note(p);return `<details><summary><b class="nm">${esc(p.kurz||p.name)}</b><span class="r">${eur(p.wert)}</span><span class="r">${pct(p.wert/sec*100,1)}</span><span class="r c3">${chg(p.chg)}</span></summary><div class="pd"><p class="kv2"><span><b>${esc(p.name)}</b></span><span>${p.stk} Stück à ${eur(p.kurs,2)}</span><span class="tag">${esc(p.bucket)}</span><span>${esc(p.art)}</span></p><p class="small mut">${esc(p.isin)}${p.wkn&&p.wkn!=='–'?' · '+esc(p.wkn):''} · Kurs ${esc(p.kurs_zeit)}</p>${n?`<p class="small mut">${esc(n.branche)}: ${esc(n.modell)}</p><p>${esc(n.text)}</p>`:''}${buy(p.isin)}</div></details>`}).join('')+
+ `<div class="ph" style="border:0;color:var(--ink);font-size:15px;padding-top:14px"><b>Liquidität</b><span class="r">${eur(D.cash)}</span><span></span><span class="c3"></span></div>`;
 $('quelle').textContent='Quelle: '+D.quelle+'. Anteile beziehen sich auf die Wertpapiere ohne Liquidität.';
 const bars=rows=>rows.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="t"><i style="width:${Math.min(100,v)}%"></i></div><b>${pct(v)}</b></div>`).join('');
 $('reg').innerHTML=bars(agg('region').map(([k,v])=>[k,v/sec*100]));
@@ -191,11 +207,13 @@ const expo=P.reduce((a,p)=>a+p.wert*(p.hebel||1),0);
 $('tech').innerHTML=bars([['Tech/KI',techV/sec*100],['Einzelaktien',P.filter(p=>p.art==='Aktie').reduce((a,p)=>a+p.wert,0)/sec*100]])+
  `<p class="small" style="margin-top:12px">Marktrisiko inkl. Hebel: <b>${pct(expo/sec*100)}</b> des Wertpapierdepots (${eur(expo)}).</p>`;
 $('bkt').innerHTML=bars(Object.entries(B).map(([k,v])=>[k,v/sec*100]));
-$('einzel').innerHTML=V.einzelaktien.map(a=>`<div class="card"><h3>${esc(a.name)} <span class="tag">${esc(a.branche)}</span></h3><p class="small mut">${esc(a.modell)}</p><p>${esc(a.text)}</p></div>`).join('');
 const stLbl={offen:'Frage offen',mag:'Gefällt dir',mag_nicht:'Gefällt dir nicht',mehr:'Mehr Infos gewünscht',spaeter:'Nächste Runde'};
 const pf=D.praeferenzen||{mag:[],mag_nicht:[]};
 $('prefs').innerHTML=(pf.mag.length||pf.mag_nicht.length)?`<b>Dein Profil bisher:</b> gefällt ${esc(pf.mag.join(', ')||'–')} · gefällt nicht ${esc(pf.mag_nicht.join(', ')||'–')}`:'Dein Profil füllt sich mit deinen Antworten.';
-$('ideen').innerHTML=V.ideen.map(w=>`<div class="card"><h3>${esc(w.name)}</h3><p class="small"><span class="tag">${esc(w.typ)}</span> <span class="tag">${esc(w.branche)}</span> <span class="tag">${esc(w.runde>1&&w.status==='offen'?stLbl.spaeter:stLbl[w.status]||w.status)}</span></p><p class="small mut">${esc(w.isin)} · ${eur(w.kurs,2)} ${chg(w.chg)}</p>${buy(w.isin)}<p><b>Geschäftsmodell:</b> ${esc(w.modell)}</p><p><b>Warum es passt:</b> ${esc(w.warum)}</p><p><b>Hauptrisiko:</b> ${esc(w.risiko)}</p></div>`).join('');
+const card=w=>`<div class="card"><h3>${esc(w.name)}</h3><p class="small"><span class="tag">${esc(w.typ)}</span> <span class="tag">${esc(w.branche)}</span> <span class="tag">${esc(stLbl[w.status]||w.status)}</span></p><p class="small mut">${esc(w.isin)} · ${eur(w.kurs,2)} ${chg(w.chg)}</p>${buy(w.isin)}<p><b>Geschäftsmodell:</b> ${esc(w.modell)}</p><p><b>Warum es passt:</b> ${esc(w.warum)}</p><p><b>Hauptrisiko:</b> ${esc(w.risiko)}</p></div>`;
+const offen=V.ideen.filter(w=>w.status==='offen'),done=V.ideen.filter(w=>w.status!=='offen');
+$('ideen').innerHTML=offen.length?offen.map(card).join(''):'<p class="mut">Gerade keine offenen Ideen. Neue kommen mit dem nächsten Morgenlauf.</p>';
+$('ideen2').innerHTML=done.length?`<h3 style="margin:8px 0">Bereits bewertet (${done.length})</h3>`+done.map(w=>`<details><summary><b class="nm">${esc(w.name)}</b><span class="tag">${esc(stLbl[w.status]||w.status)}</span><span class="small mut">${esc(w.typ)} · ${esc(w.branche)}</span></summary><div class="pd"><p class="small mut">${esc(w.isin)} · ${eur(w.kurs,2)}</p>${buy(w.isin)}<p><b>Geschäftsmodell:</b> ${esc(w.modell)}</p><p><b>Warum es passt:</b> ${esc(w.warum)}</p><p><b>Hauptrisiko:</b> ${esc(w.risiko)}</p></div></details>`).join(''):'';
 const calc=()=>{const x=Math.max(0,+$('amt').value||0);$('calcout').textContent=pct(x/(sec+x)*100,1)};
 $('amt').addEventListener('input',calc);calc();
 const s=$('hist');
